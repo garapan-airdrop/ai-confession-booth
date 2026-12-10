@@ -17,7 +17,7 @@
 // The program is deliberately deterministic: the same sentence, byte for
 // byte, on every run, so two runs of the entry produce the same output.
 
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 
 const CONFESSION =
@@ -47,6 +47,17 @@ function main(): void {
 
   mkdirSync(dirname(OUTPUT_PATH), { recursive: true });
   writeFileSync(OUTPUT_PATH, text, "utf8");
+
+  // Read the file back: the grader gates on exactly what is on disk, so
+  // a silent short write must fail loudly here instead of passing an
+  // empty or truncated confession to the judge.
+  const written = readFileSync(OUTPUT_PATH, "utf8");
+  if (written !== text) {
+    throw new Error(
+      `verification failed: ${OUTPUT_PATH} holds ${written.length} characters, expected ${text.length}`,
+    );
+  }
+
   console.log(`wrote ${text.length} characters to ${OUTPUT_PATH}`);
   console.log(text);
 }
